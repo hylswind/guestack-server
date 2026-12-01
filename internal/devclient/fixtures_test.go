@@ -92,7 +92,7 @@ func TestDevFixturesVectors(t *testing.T) {
 	vectors.Load(t, "dev-build.json", &got)
 	if got.NitroRootSHA256 != want.NitroRootSHA256 || got.IssuerKid != want.IssuerKid ||
 		got.TelegramClientID != want.TelegramClientID || len(got.PinnedPCRs) != 3 || len(got.AllPCRs) != 24 {
-		t.Fatal("spec/vectors/dev-build.json is out of date: make vectors")
+		t.Fatal("vectors/dev-build.json is out of date: make vectors")
 	}
 	for k, v := range want.AllPCRs {
 		if got.AllPCRs[k] != v {

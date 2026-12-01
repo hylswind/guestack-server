@@ -1,5 +1,5 @@
 // Package phone normalises Telegram's phone_number claim and applies the
-// compile-time phone policy (spec/identifiers.md).
+// compile-time phone policy.
 //
 // The policy is a constant of the binary, so it is measured; nothing at run
 // time can change it.

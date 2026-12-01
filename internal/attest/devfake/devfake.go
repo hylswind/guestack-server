@@ -1,10 +1,9 @@
 //go:build dev
 
-// Package devfake emits attestation documents in the real NitroTPM format
-// (spec/channel.md), signed under the throwaway dev root of
-// internal/devkeys, with fixed dev PCRs. The login page verifies them with its
-// normal code path, given the dev root hash and dev PCRs in a test copy of
-// its constants block.
+// Package devfake emits attestation documents in the real NitroTPM format,
+// signed under the throwaway dev root of internal/devkeys, with fixed dev
+// PCRs. The login page verifies them with its normal code path, given the
+// dev root hash and dev PCRs in a test copy of its constants block.
 package devfake
 
 import (

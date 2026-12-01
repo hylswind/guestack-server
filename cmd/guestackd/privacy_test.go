@@ -27,8 +27,7 @@ import (
 // TestPrivacy runs the real dev binary, registers through the real HPKE
 // channel with sentinel phone numbers along every error path, and asserts
 // that no phone number, id_token or S appears in stdout, stderr, any HTTP
-// response, or any outer request/response bytes (spec/registration.md,
-// "Privacy").
+// response, or any outer request/response bytes.
 func TestPrivacy(t *testing.T) {
 	bin := buildBinary(t, true, currentEpoch())
 	key := make([]byte, 32)

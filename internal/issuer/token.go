@@ -1,4 +1,4 @@
-// Package issuer assembles and signs identity tokens (spec/identity-token.md).
+// Package issuer assembles and signs identity tokens.
 package issuer
 
 import (

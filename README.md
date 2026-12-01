@@ -4,7 +4,7 @@
 
 Websites receive a pseudonymous **guest ID** instead of a phone number. The same number maps to the same guest ID for one UTC calendar month, so a site can recognise returning guests, rate limit them, and ban them. Every guest ID changes the next month.
 
-This repository contains `guestackd`, the Go service that checks the Telegram login and issues a signed **identity token**, along with the protocol specifications and test vectors that the other Guestack components conform to. It is public so that anyone can audit what runs inside the attested instance.
+This repository contains `guestackd`, the Go service that checks the Telegram login and issues a signed **identity token**, along with its test vectors and the issuer public key that relying parties verify identity tokens with. It is public so that anyone can audit what runs inside the attested instance.
 
 > [!WARNING]
 > **Not ready for production.** The dev build works end to end. On a real instance, the machine image boots and serves attestation documents that verify against the AWS root and the build's PCRs. A real Telegram login and signing with the KMS issuer key have not yet been tested there.
@@ -89,7 +89,7 @@ attestation verified; hpke_pk BKw57RYn...
 | `POST /rpc` | Encrypted method call. `register` is the only method |
 | `GET /healthz` | Liveness check, answers `ok` |
 
-There are no debug or profiling routes. The formats are defined in [`spec/channel.md`](spec/channel.md) and [`spec/registration.md`](spec/registration.md).
+There are no debug or profiling routes.
 
 ## Development
 
@@ -98,7 +98,7 @@ make check                    # Lint and test both builds
 make test                     # Race-enabled tests, with and without -tags dev
 make test-short               # Skip tests that build and run the binary
 make lint                     # go vet, staticcheck, and gofmt for both builds
-make vectors                  # Regenerate spec/vectors, then review the diff
+make vectors                  # Regenerate vectors/, then review the diff
 make build EPOCH_ID=2026-12   # Release build for one month
 ```
 
@@ -139,16 +139,17 @@ internal/
 ├── telegram/           id_token verification and JWKS fetching
 └── vectors/            Test vector loader
 image/                  KIWI NG description of the attested machine image
-spec/                   Protocol specifications and test vectors
+vectors/                Test vectors
+issuer-keys.pem         Issuer public key, as downloaded from AWS KMS
 ```
 
 ### Machine image
 
-The image is built only by the manual [`Build image`](.github/workflows/build-image.yml) workflow, on a GitHub-hosted runner. `EPOCH_ID` is written in that workflow file, so each month's build is a commit that changes it. The workflow signs the image's PCR values with GitHub build provenance. See [`image/INPUTS.md`](image/INPUTS.md) for what the build depends on.
+The image is built only by the manual [`Build image`](.github/workflows/build-image.yml) workflow, on a GitHub-hosted runner. `EPOCH_ID` is written in that workflow file, so each month's build is a commit that changes it. The workflow signs the image's PCR values with GitHub build provenance. [Limits](#limits) lists the build inputs that the commit does not fix.
 
 ## Auditing this repository
 
-Start with the [specifications](spec/README.md), then check how each property is enforced. To tie a running backend to a commit of this repository, follow [`VERIFY.md`](VERIFY.md).
+The table shows where each property is enforced. To tie a running backend to a commit of this repository, follow [Verifying an image](#verifying-an-image).
 
 | Property | Enforced by |
 |----------|-------------|
@@ -158,7 +159,7 @@ Start with the [specifications](spec/README.md), then check how each property is
 | Production contains no dev code or keys | `TestProductionBinaryHasNoDevSymbols` |
 | Production fails closed on bad startup state | `TestProductionStartupFailsClosed` |
 | The JWKS fetch never leaves HTTPS | `TestFetcherRedirects` |
-| The code matches the published formats | The `*Vectors` tests, against [`spec/vectors`](spec/vectors) |
+| The code matches the test vectors | The `*Vectors` tests, against [`vectors/`](vectors) |
 
 > [!IMPORTANT]
 > Some limits are accepted by design:
@@ -166,3 +167,71 @@ Start with the [specifications](spec/README.md), then check how each property is
 > - The operator controls the signing key and is trusted not to forge identity tokens. The operator is **not** trusted with phone numbers.
 > - A guest ID is the same across all websites for the month, so two sites can match a guest.
 > - The guest ID secret is never persisted, so a restart changes every guest ID for the rest of the month.
+
+### Verifying an image
+
+The login page accepts a backend only if its attestation document reports the PCR values pinned in the page. This procedure ties those values to a commit of this repository, so you can read the code that handles phone numbers.
+
+You need the month's `measurements.json`, the login page's `EPOCH_ID` and `PCRS`, a clone of this repository, the [GitHub CLI](https://cli.github.com/), and `jq`.
+
+#### 1. Verify the attestation
+
+```sh
+gh attestation verify measurements.json \
+  --repo hylswind/guestack-server \
+  --signer-workflow hylswind/guestack-server/.github/workflows/build-image.yml \
+  --source-ref refs/heads/main \
+  --deny-self-hosted-runners \
+  --format json > attestation.json
+```
+
+This must succeed. It proves that this exact file was produced by this repository's build workflow, from the `main` branch, on a GitHub-hosted runner.
+
+#### 2. Read the commit from the attestation
+
+```sh
+commit=$(jq -r '.[0].verificationResult.signature.certificate.sourceRepositoryDigest' attestation.json)
+echo "$commit"
+```
+
+This is the commit the image was built from. `measurements.json` does not repeat it, because only the signed attestation can vouch for it.
+
+#### 3. Check the month
+
+```sh
+git show "$commit:.github/workflows/build-image.yml" | grep 'EPOCH_ID:'
+```
+
+The value must equal `EPOCH_ID` in the login page. The workflow compiles it into `guestackd`, so it is part of the measured image.
+
+#### 4. Check the PCRs
+
+```sh
+jq -r '.Measurements | "PCR4  \(.PCR4)\nPCR7  \(.PCR7)\nPCR12 \(.PCR12)"' measurements.json
+```
+
+Each value must equal the same index in the login page's `PCRS`, ignoring letter case.
+
+If all four steps pass, the backend that the login page accepts runs the code at `$commit`.
+
+#### What the PCRs cover
+
+| PCR | Covers |
+|-----|--------|
+| PCR4 | The unified kernel image. It contains the dm-verity root hash, so it also covers the whole root filesystem, including `guestackd` |
+| PCR7 | The Secure Boot state. The image uses standard boot, so this is the value for Secure Boot off with empty key databases |
+| PCR12 | Any kernel command line passed in from outside the unified kernel image. The expected value means none was |
+
+#### Limits
+
+The attestation proves which commit and workflow produced `measurements.json`. It relies on GitHub's build service and Sigstore to state that truthfully. The commit fixes the source code, the image description in [`image/`](image/), the Go toolchain and modules (`go.mod`, `go.sum`), and the GitHub Actions, which the workflow pins by commit SHA.
+
+The commit does **not** fix these build inputs, so the attestation does not cover their versions:
+
+| Input | What the build uses |
+|-------|---------------------|
+| Packages in the image | The latest Amazon Linux 2023 release at build time, with RPM signature checks. The build log lists the exact versions |
+| Builder container, KIWI NG, and the NitroTPM tools used to build | `amazonlinux:2023`, upgraded to the latest release at build time |
+| GitHub-hosted runner | `ubuntu-24.04` names only the major version. GitHub updates the runner image weekly, so the host kernel and Docker can change between builds |
+
+The image is not reproducible, so rebuilding it is not a way to verify it.

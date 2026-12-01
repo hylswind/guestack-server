@@ -136,9 +136,11 @@ func envReads(t *testing.T, tags string) []string {
 
 // TestProductionReadsNoEnvironment: the backend has no runtime
 // configuration. No code of this module that the production build compiles
-// reads the environment. Third-party and standard library reads are covered
-// in spec/external-notes.md, "No runtime configuration". The same scan of
-// the dev build must find the dev-only reads, so the check is meaningful.
+// reads the environment. The Go runtime, the standard library and the AWS
+// SDK read a few variables on their own; the operator cannot set them,
+// because the measured unit file fixes the service's environment. The same
+// scan of the dev build must find the dev-only reads, so the check is
+// meaningful.
 func TestProductionReadsNoEnvironment(t *testing.T) {
 	if found := envReads(t, ""); len(found) != 0 {
 		t.Errorf("production code reads the environment:\n%s", strings.Join(found, "\n"))

@@ -254,7 +254,7 @@ type Identity struct {
 var uuidV8 = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 
 // VerifyIdentity checks an identity token against the dev issuer key the
-// way an RP does (spec/identity-token.md, "Verification by RPs").
+// way an RP does.
 func VerifyIdentity(token string, now time.Time) (*Identity, error) {
 	bad := errors.New("identity token invalid")
 	c, err := jose.ParseCompact(token)

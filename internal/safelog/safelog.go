@@ -3,7 +3,7 @@
 // It can emit only a closed set of event names and integer counters, all
 // defined in this file. Nothing else can be printed through it: there is no
 // format string, no error value, no free text. This is what keeps phone
-// numbers, tokens and S out of the logs (spec/registration.md, "Privacy").
+// numbers, tokens and S out of the logs.
 package safelog
 
 import (

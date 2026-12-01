@@ -1,5 +1,5 @@
-// Package telegram verifies Telegram login id_tokens (spec/registration.md,
-// rules 2–3) against Telegram's JWKS.
+// Package telegram verifies Telegram login id_tokens against Telegram's
+// JWKS.
 //
 // The issuer, the JWKS URL and the client ID are compile-time constants
 // and part of the measured image: nothing at run time can change them.

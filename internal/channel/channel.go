@@ -1,5 +1,5 @@
 // Package channel implements the attested secure channel's message
-// protection (spec/channel.md): HPKE base mode with DHKEM(P-256,
+// protection: HPKE base mode with DHKEM(P-256,
 // HKDF-SHA256), HKDF-SHA256, AES-256-GCM, framed like Oblivious HTTP
 // (RFC 9458 §4.3, §4.4) with Guestack's own labels.
 //

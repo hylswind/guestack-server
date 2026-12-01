@@ -1,4 +1,4 @@
-// Package epoch holds the one epoch this build serves (spec/identifiers.md).
+// Package epoch holds the one epoch this build serves.
 //
 // ID is set at link time with
 //

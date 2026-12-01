@@ -12,7 +12,7 @@ import (
 	"github.com/hylswind/guestack-server/internal/vectors"
 )
 
-// realVector is spec/vectors/attestation.json: a document recorded from a
+// realVector is vectors/attestation.json: a document recorded from a
 // real instance. It is never regenerated.
 type realVector struct {
 	Description string            `json:"description"`

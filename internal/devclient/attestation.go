@@ -24,8 +24,8 @@ type Pins struct {
 	PCRs       map[int][]byte
 }
 
-// VerifyAttestation verifies a document in the order of spec/channel.md and
-// returns nil only if hpkePK is the key the document binds.
+// VerifyAttestation verifies a document in the login page's order (chain,
+// COSE signature, PCRs, user_data) and returns nil only if hpkePK is the key the document binds.
 func VerifyAttestation(doc, hpkePK []byte, pins Pins, now time.Time) error {
 	v, err := Decode(doc)
 	if err != nil {

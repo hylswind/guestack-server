@@ -1,6 +1,6 @@
-// Package binding ties a Telegram id_token to the user's key
-// (spec/registration.md): the nonce derived from the key's thumbprint, and
-// the "pop" JWS that proves possession of the key.
+// Package binding ties a Telegram id_token to the user's key: the nonce
+// derived from the key's thumbprint, and the "pop" JWS that proves
+// possession of the key.
 package binding
 
 import (

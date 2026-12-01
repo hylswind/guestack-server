@@ -46,7 +46,7 @@ var errRedirect = errors.New("telegram: redirect refused")
 // httpsOnlyRedirects follows redirects Telegram issues (so registration keeps
 // working if the file moves), but only to https: targets. The operator
 // controls the network and the JWKS decides which id_token signatures are
-// accepted, so it must never be fetched without TLS (spec/registration.md).
+// accepted, so it must never be fetched without TLS.
 // TLS certificates are validated on every hop by the transport.
 func httpsOnlyRedirects(req *http.Request, via []*http.Request) error {
 	if req.URL.Scheme != "https" || len(via) >= 10 {

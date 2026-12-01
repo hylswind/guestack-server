@@ -1,6 +1,6 @@
-// Package secret holds S, the per-process key that derives guest IDs
-// (spec/identifiers.md). S is generated from crypto/rand at start, lives only
-// in memory, and is never exposed: the package offers only GuestID.
+// Package secret holds S, the per-process key that derives guest IDs. S is
+// generated from crypto/rand at start, lives only in memory, and is never
+// exposed: the package offers only GuestID.
 package secret
 
 import (

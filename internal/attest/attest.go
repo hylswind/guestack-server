@@ -1,5 +1,5 @@
 // Package attest provides the attestation document that binds the channel
-// key (spec/channel.md) and keeps a fresh copy for GET /attestation.
+// key and keeps a fresh copy for GET /attestation.
 package attest
 
 import (
@@ -25,7 +25,7 @@ var ErrUnavailable = errors.New("attest: document unavailable")
 
 // RefreshInterval is how often the document is renewed. It must stay well
 // below the leaf certificate's validity, which is 3 hours on a real instance
-// (spec/external-notes.md) and in the dev build.
+// and in the dev build.
 const RefreshInterval = 10 * time.Minute
 
 // Cache holds the current GET /attestation response body.

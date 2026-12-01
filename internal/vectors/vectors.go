@@ -1,5 +1,5 @@
 // Package vectors loads and (with -update-vectors) rewrites the test vectors
-// in spec/vectors. It is imported only by tests.
+// in the vectors directory. It is imported only by tests.
 //
 // Each vector file is checked by the package that implements it. Regenerate
 // with:
@@ -23,12 +23,12 @@ import (
 	"testing"
 )
 
-var update = flag.Bool("update-vectors", false, "rewrite spec/vectors from the implementation")
+var update = flag.Bool("update-vectors", false, "rewrite vectors from the implementation")
 
 // Update reports whether -update-vectors was given.
 func Update() bool { return *update }
 
-// Path returns the absolute path of spec/vectors/<name>.
+// Path returns the absolute path of vectors/<name>.
 func Path(t testing.TB, name string) string {
 	t.Helper()
 	dir, err := os.Getwd()
@@ -37,7 +37,7 @@ func Path(t testing.TB, name string) string {
 	}
 	for {
 		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
-			return filepath.Join(dir, "spec", "vectors", name)
+			return filepath.Join(dir, "vectors", name)
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
@@ -47,7 +47,7 @@ func Path(t testing.TB, name string) string {
 	}
 }
 
-// Load decodes spec/vectors/<name> into v, rejecting unknown fields.
+// Load decodes vectors/<name> into v, rejecting unknown fields.
 func Load(t testing.TB, name string, v any) {
 	t.Helper()
 	data, err := os.ReadFile(Path(t, name))
@@ -73,7 +73,7 @@ func FixedP256(t testing.TB, label string) *ecdsa.PrivateKey {
 	return k
 }
 
-// Write encodes v into spec/vectors/<name> (2-space indent, no HTML escaping).
+// Write encodes v into vectors/<name> (2-space indent, no HTML escaping).
 func Write(t testing.TB, name string, v any) {
 	t.Helper()
 	var buf bytes.Buffer
@@ -86,5 +86,5 @@ func Write(t testing.TB, name string, v any) {
 	if err := os.WriteFile(Path(t, name), buf.Bytes(), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("wrote spec/vectors/%s", name)
+	t.Logf("wrote vectors/%s", name)
 }

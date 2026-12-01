@@ -1,6 +1,5 @@
-// Package registration implements the "register" method
-// (spec/registration.md). Rules are applied in the spec's order; the first
-// failure decides the error code.
+// Package registration implements the "register" method. Rules are
+// applied in a fixed order; the first failure decides the error code.
 package registration
 
 import (

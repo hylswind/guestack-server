@@ -1,6 +1,6 @@
-// Package api serves GET /attestation, POST /rpc and GET /healthz
-// (spec/channel.md). There are no other routes: no debug endpoints, no
-// profiling, no CORS (the internal proxy adds CORS).
+// Package api serves GET /attestation, POST /rpc and GET /healthz. There are
+// no other routes: no debug endpoints, no profiling, no CORS (the internal
+// proxy adds CORS).
 package api
 
 import (

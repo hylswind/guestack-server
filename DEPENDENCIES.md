@@ -16,7 +16,7 @@ The Go toolchain is go1.27.4, pinned by the `toolchain` line in `go.mod`.
 | `github.com/aws/aws-sdk-go-v2/feature/ec2/imds`, `.../credentials` (`ec2rolecreds` only) | v1.20.9, v1.21.3 | The region and the instance-role credentials from IMDSv2. Hand-writing SigV4 signing and IMDSv2 tokens would be more code to audit, not less |
 | `github.com/aws/aws-sdk-go-v2`, `github.com/aws/smithy-go`, `.../internal/configsources`, `.../internal/endpoints/v2` | see `go.mod` | Required by the modules above |
 
-The SDK is constructed explicitly, without `config.LoadDefaultConfig`. That function would read environment variables and `~/.aws` files, and the backend has no runtime configuration ([`spec/external-notes.md`](spec/external-notes.md#no-runtime-configuration), "No runtime configuration"). It would also link every credential source the SDK supports (SSO, STS, external process).
+The SDK is constructed explicitly, without `config.LoadDefaultConfig`. That function would read environment variables and `~/.aws` files, and the backend has no runtime configuration. It would also link every credential source the SDK supports (SSO, STS, external process).
 
 List the linked packages with:
 
@@ -30,7 +30,7 @@ The dev build (`-tags dev`) links the same modules plus `internal/devkeys`, `int
 
 | Program | Why |
 |---------|-----|
-| `nitro-tpm-attest` (package `aws-nitro-tpm-tools`, from the Amazon Linux release current at build time, see [`image/INPUTS.md`](image/INPUTS.md)) | AWS's tool for requesting attestation documents. It is part of the measured image. `internal/attest/nitrotpm` runs it with an empty environment and discards its standard error. Using it avoids a third-party TPM library and a hand-written TPM protocol |
+| `nitro-tpm-attest` (package `aws-nitro-tpm-tools`, from the Amazon Linux release current at build time, see [Limits](README.md#limits) in the README) | AWS's tool for requesting attestation documents. It is part of the measured image. `internal/attest/nitrotpm` runs it with an empty environment and discards its standard error. Using it avoids a third-party TPM library and a hand-written TPM protocol |
 
 ## Tools only (never linked)
 

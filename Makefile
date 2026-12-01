@@ -6,7 +6,7 @@ MODULE = github.com/hylswind/guestack-server
 GOFLAGS_BUILD = -trimpath
 LDFLAGS = -s -w -X $(MODULE)/internal/epoch.ID=
 
-# Packages that own a file in spec/vectors.
+# Packages that own a file in vectors/.
 VECTOR_PKGS = ./internal/epoch ./internal/phone ./internal/secret ./internal/binding ./internal/issuer ./internal/channel
 DEV_VECTOR_PKGS = ./internal/devclient
 
@@ -42,7 +42,7 @@ lint:
 fmt:
 	gofmt -w .
 
-# Regenerates spec/vectors from the implementation. Randomised entries
+# Regenerates vectors/ from the implementation. Randomised entries
 # (signatures, HPKE encapsulations) change; review the diff before committing.
 vectors:
 	go test $(VECTOR_PKGS) -run Vectors -update-vectors
