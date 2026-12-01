@@ -1,91 +1,152 @@
 {
-  "description": "Normalisation of Telegram's phone_number claim and the compile-time phone policy. phone: normalised value used for the guest ID. error: the registration error code.",
+  "description": "Normalisation of the phone number from the login provider and the compile-time phone policy. Input: Telegram's phone_number claim, or the canonicalForm of the Google number registration chose. phone: normalised value used for the guest ID; the same phone gives the same guest ID whichever provider it came from. error: the registration error code.",
   "rejected_prefixes": [
     "+888"
   ],
   "cases": [
     {
+      "provider": "telegram",
       "phone_number": "447700900456",
       "phone": "+447700900456"
     },
     {
+      "provider": "telegram",
       "phone_number": "+447700900456",
       "phone": "+447700900456"
     },
     {
+      "provider": "telegram",
       "phone_number": "15550001234",
       "phone": "+15550001234"
     },
     {
+      "provider": "telegram",
+      "phone_number": "886912345678",
+      "phone": "+886912345678"
+    },
+    {
+      "provider": "telegram",
       "phone_number": "12345",
       "phone": "+12345"
     },
     {
+      "provider": "telegram",
       "phone_number": "123456789012345",
       "phone": "+123456789012345"
     },
     {
+      "provider": "telegram",
       "phone_number": "888012345678",
       "phone": "+888012345678",
       "error": "phone_not_allowed"
     },
     {
+      "provider": "telegram",
       "phone_number": "+888012345678",
       "phone": "+888012345678",
       "error": "phone_not_allowed"
     },
     {
+      "provider": "telegram",
       "phone_number": "88812345",
       "phone": "+88812345",
       "error": "phone_not_allowed"
     },
     {
+      "provider": "telegram",
       "phone_number": "8880",
       "error": "id_token_invalid"
     },
     {
+      "provider": "telegram",
       "phone_number": "",
       "error": "id_token_invalid"
     },
     {
+      "provider": "telegram",
       "phone_number": "+",
       "error": "id_token_invalid"
     },
     {
+      "provider": "telegram",
       "phone_number": "1234",
       "error": "id_token_invalid"
     },
     {
+      "provider": "telegram",
       "phone_number": "1234567890123456",
       "error": "id_token_invalid"
     },
     {
+      "provider": "telegram",
       "phone_number": "++15550001234",
       "error": "id_token_invalid"
     },
     {
+      "provider": "telegram",
       "phone_number": "+1 555 000 1234",
       "error": "id_token_invalid"
     },
     {
+      "provider": "telegram",
       "phone_number": "+1-555-0001234",
       "error": "id_token_invalid"
     },
     {
+      "provider": "telegram",
       "phone_number": "１５５５０００１２３４",
       "error": "id_token_invalid"
     },
     {
+      "provider": "telegram",
       "phone_number": "1555000123a",
       "error": "id_token_invalid"
     },
     {
+      "provider": "telegram",
       "phone_number": " 15550001234",
       "error": "id_token_invalid"
     },
     {
+      "provider": "telegram",
       "phone_number": "15550001234\n",
       "error": "id_token_invalid"
+    },
+    {
+      "provider": "google",
+      "canonical_form": "+886912345678",
+      "phone": "+886912345678"
+    },
+    {
+      "provider": "google",
+      "canonical_form": "+447700900456",
+      "phone": "+447700900456"
+    },
+    {
+      "provider": "google",
+      "canonical_form": "+15550001234",
+      "phone": "+15550001234"
+    },
+    {
+      "provider": "google",
+      "canonical_form": "+888012345678",
+      "phone": "+888012345678",
+      "error": "phone_not_allowed"
+    },
+    {
+      "provider": "google",
+      "canonical_form": "",
+      "error": "phone_not_shared"
+    },
+    {
+      "provider": "google",
+      "canonical_form": "+1 555 000 1234",
+      "error": "phone_not_shared"
+    },
+    {
+      "provider": "google",
+      "canonical_form": "+1-555-0001234",
+      "error": "phone_not_shared"
     }
   ]
 }

@@ -6,13 +6,15 @@
 //	  -ldflags "-s -w -X github.com/hylswind/guestack-server/internal/epoch.ID=2026-12" ./cmd/guestackd
 //
 // The production binary has no runtime configuration: it reads no
-// environment variable and no configuration file. The listen address and the
-// KMS key alias are compiled in; the AWS region comes from the instance
-// metadata service.
+// environment variable and no configuration file. The listen address, the
+// KMS key alias and the name of the SSM parameter holding the Google client
+// secret are compiled in; the AWS region comes from the instance metadata
+// service.
 //
-// The dev build (-tags dev) replaces attestation, the issuer key and
-// Telegram's keys with the throwaway material of internal/devkeys, and reads
-// two dev-only environment variables (see wire_dev.go).
+// The dev build (-tags dev) replaces attestation, the issuer key,
+// Telegram's keys and Google's endpoints with the throwaway material of
+// internal/devkeys, and reads two dev-only environment variables (see
+// wire_dev.go).
 package main
 
 import (
@@ -33,8 +35,10 @@ import (
 	"github.com/hylswind/guestack-server/internal/attest"
 	"github.com/hylswind/guestack-server/internal/channel"
 	"github.com/hylswind/guestack-server/internal/epoch"
+	"github.com/hylswind/guestack-server/internal/google"
 	"github.com/hylswind/guestack-server/internal/issuer"
 	"github.com/hylswind/guestack-server/internal/jose"
+	"github.com/hylswind/guestack-server/internal/jwks"
 	"github.com/hylswind/guestack-server/internal/registration"
 	"github.com/hylswind/guestack-server/internal/safelog"
 	"github.com/hylswind/guestack-server/internal/secret"
@@ -47,8 +51,9 @@ type deps struct {
 	attest     attest.Provider
 	signer     issuer.Signer
 	issuerPub  *ecdsa.PublicKey
-	keys       telegram.KeySet
-	clientID   int64
+	keys       jwks.KeySet // Telegram's
+	clientID   int64       // Telegram's
+	google     *google.Client
 	secret     *secret.Secret
 }
 
@@ -90,7 +95,7 @@ func run() int {
 	}
 	var boot [8]byte
 	rand.Read(boot[:])
-	reg := registration.New(telegram.NewVerifier(d.keys, d.clientID), d.secret, iss, window, jose.B64(boot[:]))
+	reg := registration.New(telegram.NewVerifier(d.keys, d.clientID), d.google, d.secret, iss, window, jose.B64(boot[:]))
 
 	ln, err := net.Listen("tcp", d.listenAddr)
 	if err != nil {

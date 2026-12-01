@@ -62,7 +62,7 @@ func TestVectors(t *testing.T) {
 		}
 		reqs := []struct{ req, resp string }{
 			{`{"method":"register","params":{}}`, `{"ok":false,"error":"bad_request"}`},
-			{`{"method":"register","params":{"id_token":"a.b.c"}}`, `{"ok":true,"result":{"identity":"x.y.z"}}`},
+			{`{"method":"register","params":{"provider":"telegram","id_token":"a.b.c"}}`, `{"ok":true,"result":{"identity":"x.y.z"}}`},
 		}
 		for i, r := range reqs {
 			msg, _, err := SealRequest(kp.PublicKey(), []byte(r.req))

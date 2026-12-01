@@ -42,15 +42,16 @@ func vectorSecrets() [][]byte {
 	return [][]byte{seq, ff, h[:]}
 }
 
-var vectorPhones = []string{"+447700900456", "+15550001234", "+447700900123", "+12345", "+888012345678"}
+// "+886912345678" is the phone of the cross-provider cases in phone.json.
+var vectorPhones = []string{"+447700900456", "+15550001234", "+447700900123", "+12345", "+888012345678", "+886912345678"}
 
 func TestVectors(t *testing.T) {
 	if vectors.Update() {
 		v := guestIDVectors{
 			Description: "guest_id = UUIDv8 from HMAC-SHA256(S, label ‖ phone): first16 = hmac[0:16]; " +
 				"after_bits = first16 with b[6] = (b[6] & 0x0f) | 0x80 and b[8] = (b[8] & 0x3f) | 0x80; " +
-				"guest_id = after_bits as lowercase 8-4-4-4-12. phone is already normalised (see phone.json). " +
-				"Phone policy is not applied here.",
+				"guest_id = after_bits as lowercase 8-4-4-4-12. phone is already normalised (see phone.json), " +
+				"whichever login provider it came from. Phone policy is not applied here.",
 			Label: guestIDLabel,
 		}
 		for _, s := range vectorSecrets() {

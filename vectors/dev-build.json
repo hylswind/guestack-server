@@ -1,5 +1,5 @@
 {
-  "description": "Dev build fixtures (NOT production values). A dev guestackd (make run-dev) attests under this root with these PCRs, accepts id_tokens signed by these Telegram keys with aud = telegram_client_id, and signs identity tokens with this issuer key. Tests of the login page put nitro_root_sha256_hex and pinned_pcrs_hex in a temporary copy of its constants block; RP SDK tests bundle issuer_jwk. Every private key here is public.",
+  "description": "Dev build fixtures (NOT production values). A dev guestackd (make run-dev) attests under this root with these PCRs, accepts id_tokens signed by these Telegram keys with aud = telegram_client_id, answers Google login through an in-process stand-in for Google's endpoints (see google_code), and signs identity tokens with this issuer key. Tests of the login page put nitro_root_sha256_hex and pinned_pcrs_hex in a temporary copy of its constants block, and google_client_id in GOOGLE_CLIENT_ID; RP SDK tests bundle issuer_jwk. Every private key here is public.",
   "nitro_root_pem": "-----BEGIN CERTIFICATE-----\nMIICCjCCAZCgAwIBAgIBATAKBggqhkjOPQQDAzBNMRUwEwYDVQQKEwxHdWVzdGFj\nayBkZXYxNDAyBgNVBAMTK2d1ZXN0YWNrLWRldi1uaXRyby1yb290IChOT1QgQVdT\nLCBkZXYgb25seSkwIBcNMjYwMTAxMDAwMDAwWhgPMjA1NjAxMDEwMDAwMDBaME0x\nFTATBgNVBAoTDEd1ZXN0YWNrIGRldjE0MDIGA1UEAxMrZ3Vlc3RhY2stZGV2LW5p\ndHJvLXJvb3QgKE5PVCBBV1MsIGRldiBvbmx5KTB2MBAGByqGSM49AgEGBSuBBAAi\nA2IABG4zNomqix+Pg311yoIL7D8w6WvJPxDW+Bv8HoFOGJYoKLxQKtFBVnimqFNQ\n5hin17E4fp0jqER50CPPkT7HQTyNJJ4avgNLX6m01lXbfUKXRxWKar9yiVDj/BKL\nacuDJaNCMEAwDgYDVR0PAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0O\nBBYEFIvxTRfgC16CgpeVHaTgZgap6x52MAoGCCqGSM49BAMDA2gAMGUCMEmrC3t5\nXW9OcedBCNF8QC7N0NaB5KvWHp1Xcn4I3cGayPeGjy5+8JXtC0+yW4Q6bwIxANil\nYZn07stzO/EuUmkmHbOgx/HYolAYzxhg+IMW2W4LxW7ht97SG1NsRwBlHo6VQg==\n-----END CERTIFICATE-----\n",
   "nitro_root_sha256_hex": "dba37ac37c23c3424bb710b5fdf246d989dacbca41915d081c22902289ca9739",
   "pinned_pcrs_hex": {
@@ -47,6 +47,11 @@
       "private_key_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg223flA16pQldAenn\nfKUQSVchz8I8gbkos6ZYJaqPWcqhRANCAASUB0H/TYKaJsXiMbnSXDki6ZDLGjU9\nV5ODiM5cWcZCBgOj+q/jS3olGkXHlGFnkf4XCwiadH5irHblVnmfxfHu\n-----END PRIVATE KEY-----\n"
     }
   ],
+  "google_client_id": "dev-client-id.apps.googleusercontent.com",
+  "google_code": {
+    "description": "The dev backend accepts no real Google code. A stub of google.accounts.oauth2 returns a code that encodes the whole scenario: \"dev-google-code.\" followed by b64u of a JSON object with exactly these members: sub (string, required: the Google account ID); iat and exp (integers, optional: the id_token's times, default the time of the exchange and iat + 3600); phone_numbers (optional array, what the People API returns, in order: each {canonical_form?: string, primary?: bool, verified?: bool, source_id?: string, default sub}); no_phone_scope (optional bool: the user unticked the phone scope); revoke_fails (optional bool). Any other code is refused (code_invalid). redirect_uri must still be a bare https: origin.",
+    "example": "dev-google-code.eyJzdWIiOiIxMDAwMDAwMDAwMDAwMDAwMDAwMDEiLCJwaG9uZV9udW1iZXJzIjpbeyJjYW5vbmljYWxfZm9ybSI6IisxNTU1MDAwMTIzNCIsInByaW1hcnkiOnRydWUsInZlcmlmaWVkIjp0cnVlfV19"
+  },
   "issuer_jwk": {
     "crv": "P-256",
     "kty": "EC",

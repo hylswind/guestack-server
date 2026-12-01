@@ -4,8 +4,9 @@
 // key here is public and worthless. It exists so that the frontend and RP SDK
 // can test against a local backend without dev-only code paths in the login page:
 // the dev backend emits real-format attestation documents under the dev
-// root, accepts id_tokens signed by the dev Telegram keys, and signs identity
-// tokens with the dev issuer key.
+// root, accepts id_tokens signed by the dev Telegram keys, answers Google
+// login through an in-process stand-in that signs with the dev Google key,
+// and signs identity tokens with the dev issuer key.
 //
 // The whole package is build-tagged "dev"; the production binary contains
 // none of it (checked by cmd/guestackd's no-dev-symbols test).
@@ -38,6 +39,8 @@ var (
 	tgRSAPEM []byte
 	//go:embed telegram-es256.key.pem
 	tgECPEM []byte
+	//go:embed google-rs256.key.pem
+	googleRSAPEM []byte
 	//go:embed issuer.key.pem
 	issuerPEM []byte
 )
@@ -47,6 +50,13 @@ const (
 	TelegramClientID int64 = 1000000001
 	TelegramRS256Kid       = "dev-rs256-1"
 	TelegramES256Kid       = "dev-es256-1"
+)
+
+// Dev Google constants.
+const (
+	GoogleClientID     = "dev-client-id.apps.googleusercontent.com"
+	GoogleClientSecret = "dev-client-secret"
+	GoogleRS256Kid     = "dev-google-rs256-1"
 )
 
 func block(b []byte) []byte {
@@ -88,6 +98,9 @@ func TelegramRS256() *rsa.PrivateKey { return key(tgRSAPEM).(*rsa.PrivateKey) }
 
 // TelegramES256 is the dev Telegram P-256 key (kid TelegramES256Kid).
 func TelegramES256() *ecdsa.PrivateKey { return key(tgECPEM).(*ecdsa.PrivateKey) }
+
+// GoogleRS256 is the dev Google RSA key (kid GoogleRS256Kid).
+func GoogleRS256() *rsa.PrivateKey { return key(googleRSAPEM).(*rsa.PrivateKey) }
 
 // Issuer is the dev identity-token issuer key (P-256).
 func Issuer() *ecdsa.PrivateKey { return key(issuerPEM).(*ecdsa.PrivateKey) }

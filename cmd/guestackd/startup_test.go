@@ -43,10 +43,13 @@ func TestProductionBinaryHasNoDevSymbols(t *testing.T) {
 		"internal/devkeys",
 		"internal/attest/devfake",
 		"internal/devclient",
+		"internal/google/devgoogle",
 		"GUESTACK-DEV-BUILD-NOT-FOR-PRODUCTION",
 		"GUESTACK_DEV_SECRET",
 		"BEGIN PRIVATE KEY",
 		"dev-rs256-1",
+		"dev-google-rs256-1",
+		"dev-client-secret",
 		"GUESTACK_", // the production binary has no environment variable names at all
 	}
 	check := func(bin string, wantPresent bool) {

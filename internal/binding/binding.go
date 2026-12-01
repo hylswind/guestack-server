@@ -1,6 +1,7 @@
-// Package binding ties a Telegram id_token to the user's key: the nonce
-// derived from the key's thumbprint, and the "pop" JWS that proves
-// possession of the key.
+// Package binding ties a login to the user's key: the nonce derived from the
+// key's thumbprint, which Telegram signs into its id_token, and the "pop" JWS
+// that proves possession of the key over the Telegram id_token or the Google
+// authorization code.
 package binding
 
 import (
@@ -36,16 +37,17 @@ func NonceMatches(k *jose.P256JWK, claim string) bool {
 	return subtle.ConstantTimeCompare([]byte(Nonce(k)), []byte(claim)) == 1
 }
 
-// PopHash is the "h" member: b64u(SHA-256(id_token bytes)).
-func PopHash(idToken string) string {
-	h := sha256.Sum256([]byte(idToken))
+// PopHash is the "h" member: b64u(SHA-256(credential bytes)), where the
+// credential is the Telegram id_token or the Google code.
+func PopHash(credential string) string {
+	h := sha256.Sum256([]byte(credential))
 	return jose.B64(h[:])
 }
 
 // VerifyPop checks a pop JWS: header {alg: ES256, typ: PopType} with no
 // other members, payload {h} with no other members, h equal to
-// PopHash(idToken), signature by k.
-func VerifyPop(pop string, k *jose.P256JWK, idToken string) error {
+// PopHash(credential), signature by k.
+func VerifyPop(pop string, k *jose.P256JWK, credential string) error {
 	c, err := jose.ParseCompact(pop)
 	if err != nil {
 		return ErrPop
@@ -63,7 +65,7 @@ func VerifyPop(pop string, k *jose.P256JWK, idToken string) error {
 	var p struct {
 		H string `json:"h"`
 	}
-	if jose.DecodeJSON(c.Payload, &p) != nil || subtle.ConstantTimeCompare([]byte(p.H), []byte(PopHash(idToken))) != 1 {
+	if jose.DecodeJSON(c.Payload, &p) != nil || subtle.ConstantTimeCompare([]byte(p.H), []byte(PopHash(credential))) != 1 {
 		return ErrPop
 	}
 	return nil

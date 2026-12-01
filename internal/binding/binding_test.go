@@ -33,6 +33,11 @@ type popVectors struct {
 	H           string    `json:"h"`
 	Valid       []string  `json:"valid"`
 	Invalid     []popCase `json:"invalid"`
+	// Google login: pop over the authorization code.
+	Code        string    `json:"code"`
+	CodeH       string    `json:"code_h"`
+	CodeValid   []string  `json:"code_valid"`
+	CodeInvalid []popCase `json:"code_invalid"`
 }
 
 type jwkJSON map[string]string
@@ -117,7 +122,10 @@ func signJWS(t *testing.T, priv *ecdsa.PrivateKey, header, payload string) strin
 	return input + "." + jose.B64(sig)
 }
 
-const vectorIDToken = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ2ZWN0b3IifQ.c2lnbmF0dXJl" // opaque to pop
+const (
+	vectorIDToken = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ2ZWN0b3IifQ.c2lnbmF0dXJl" // opaque to pop
+	vectorCode    = "4/0AVGzR1Dvector-google-authorization-code"               // opaque to pop
+)
 
 func TestPopVectors(t *testing.T) {
 	if vectors.Update() {
@@ -130,7 +138,9 @@ func TestPopVectors(t *testing.T) {
 		input := jose.B64([]byte(good)) + "." + jose.B64([]byte(payload))
 		v := popVectors{
 			Description: "pop = compact JWS signed with the user key. Header exactly {alg: ES256, typ: guestack-reg+jwt}; " +
-				"payload exactly {h}, h = b64u(SHA-256(id_token bytes)). Every invalid case yields pop_invalid. " +
+				"payload exactly {h}, h = b64u(SHA-256(credential bytes)). The credential is the Telegram id_token " +
+				"(id_token, h, valid, invalid) or the Google authorization code (code, code_h, code_valid, code_invalid). " +
+				"Every invalid case yields pop_invalid. " +
 				"ECDSA signatures are randomised: verify valid entries, do not compare bytes.",
 			PrivateD: jose.B64(d), JWK: jwkMap(mustJWK(t, priv)), IDToken: vectorIDToken, H: h,
 			Valid: []string{signJWS(t, priv, good, payload)},
@@ -147,6 +157,12 @@ func TestPopVectors(t *testing.T) {
 				{"alg HS256", jose.B64([]byte(`{"alg":"HS256","typ":"guestack-reg+jwt"}`)) + "." + jose.B64([]byte(payload)) + "." + jose.B64(make([]byte, 32))},
 				{"signature not raw r||s (DER)", input + "." + jose.B64(derSig(t, priv, input))},
 				{"two parts", input},
+			},
+			Code: vectorCode, CodeH: PopHash(vectorCode),
+			CodeValid: []string{signJWS(t, priv, good, `{"h":"`+PopHash(vectorCode)+`"}`)},
+			CodeInvalid: []popCase{
+				{"h of another code", signJWS(t, priv, good, `{"h":"`+PopHash(vectorCode+"x")+`"}`)},
+				{"h of an id_token", signJWS(t, priv, good, payload)},
 			},
 		}
 		vectors.Write(t, "pop.json", v)
@@ -173,6 +189,19 @@ func TestPopVectors(t *testing.T) {
 	for _, c := range v.Invalid {
 		if VerifyPop(c.Pop, k, v.IDToken) == nil {
 			t.Errorf("%s: accepted", c.Reason)
+		}
+	}
+	if PopHash(v.Code) != v.CodeH || len(v.CodeValid) == 0 || len(v.CodeInvalid) == 0 {
+		t.Fatal("code vectors")
+	}
+	for _, p := range v.CodeValid {
+		if VerifyPop(p, k, v.Code) != nil {
+			t.Error("valid pop over code rejected")
+		}
+	}
+	for _, c := range v.CodeInvalid {
+		if VerifyPop(c.Pop, k, v.Code) == nil {
+			t.Errorf("code: %s: accepted", c.Reason)
 		}
 	}
 }

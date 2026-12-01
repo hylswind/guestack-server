@@ -1,5 +1,5 @@
 {
-  "description": "guest_id = UUIDv8 from HMAC-SHA256(S, label ‖ phone): first16 = hmac[0:16]; after_bits = first16 with b[6] = (b[6] & 0x0f) | 0x80 and b[8] = (b[8] & 0x3f) | 0x80; guest_id = after_bits as lowercase 8-4-4-4-12. phone is already normalised (see phone.json). Phone policy is not applied here.",
+  "description": "guest_id = UUIDv8 from HMAC-SHA256(S, label ‖ phone): first16 = hmac[0:16]; after_bits = first16 with b[6] = (b[6] & 0x0f) | 0x80 and b[8] = (b[8] & 0x3f) | 0x80; guest_id = after_bits as lowercase 8-4-4-4-12. phone is already normalised (see phone.json), whichever login provider it came from. Phone policy is not applied here.",
   "label": "guestack/guest-id/v1\u0000",
   "cases": [
     {
@@ -43,6 +43,14 @@
       "guest_id": "8354195c-1c10-8ff5-90bb-1126735c7e7e"
     },
     {
+      "secret_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "phone": "+886912345678",
+      "hmac_hex": "923097d0b8261005dddff62db80e9cd75cde7960f036e6dfc63bd479fa9454d6",
+      "first16_hex": "923097d0b8261005dddff62db80e9cd7",
+      "after_bits_hex": "923097d0b82680059ddff62db80e9cd7",
+      "guest_id": "923097d0-b826-8005-9ddf-f62db80e9cd7"
+    },
+    {
       "secret_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
       "phone": "+447700900456",
       "hmac_hex": "e5cc839a7e828f168e263f8ae3bc8de37da368a8f5fa48a2ed1e0a21664ada1a",
@@ -83,6 +91,14 @@
       "guest_id": "e564f053-4dec-8255-a3d2-1fc57c17da26"
     },
     {
+      "secret_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "phone": "+886912345678",
+      "hmac_hex": "0d907b9147158bae70262cdb58d190d5fef33a64908d127cf0b534b996a022a2",
+      "first16_hex": "0d907b9147158bae70262cdb58d190d5",
+      "after_bits_hex": "0d907b9147158baeb0262cdb58d190d5",
+      "guest_id": "0d907b91-4715-8bae-b026-2cdb58d190d5"
+    },
+    {
       "secret_hex": "3fb7d0957be271a0b38f9e5f36f5bedc6b1085619190207dada89a5d93302a85",
       "phone": "+447700900456",
       "hmac_hex": "c3b3e3b0c0ae8c7e154588c36c30d9e15167999d25131f05176f5894a28beca0",
@@ -121,6 +137,14 @@
       "first16_hex": "3fb87ca42763d13d8b35ac104538cd17",
       "after_bits_hex": "3fb87ca42763813d8b35ac104538cd17",
       "guest_id": "3fb87ca4-2763-813d-8b35-ac104538cd17"
+    },
+    {
+      "secret_hex": "3fb7d0957be271a0b38f9e5f36f5bedc6b1085619190207dada89a5d93302a85",
+      "phone": "+886912345678",
+      "hmac_hex": "f5a0576d9fd725c735edffd42d319ba76a17491ecb267bd1a9b2c7f846f8c742",
+      "first16_hex": "f5a0576d9fd725c735edffd42d319ba7",
+      "after_bits_hex": "f5a0576d9fd785c7b5edffd42d319ba7",
+      "guest_id": "f5a0576d-9fd7-85c7-b5ed-ffd42d319ba7"
     }
   ]
 }

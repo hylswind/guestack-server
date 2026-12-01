@@ -15,8 +15,10 @@ import (
 
 	"github.com/hylswind/guestack-server/internal/binding"
 	"github.com/hylswind/guestack-server/internal/epoch"
+	"github.com/hylswind/guestack-server/internal/google"
 	"github.com/hylswind/guestack-server/internal/issuer"
 	"github.com/hylswind/guestack-server/internal/jose"
+	"github.com/hylswind/guestack-server/internal/jwks"
 	"github.com/hylswind/guestack-server/internal/secret"
 	"github.com/hylswind/guestack-server/internal/telegram"
 )
@@ -46,7 +48,7 @@ func newFixture(t *testing.T) fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	keys := telegram.StaticKeys{
+	keys := jwks.StaticKeys{
 		"rsa": {Alg: "RS256", Pub: &tgRSA.PublicKey},
 		"ec":  {Alg: "ES256", Pub: &tgEC.PublicKey},
 	}
@@ -54,7 +56,9 @@ func newFixture(t *testing.T) fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return fixture{svc: New(telegram.NewVerifier(keys, clientID), secret.New(), iss, w, "AAAAAAAAAAA"), window: w}
+	// Google login has no client secret here; its tests use the dev stand-in.
+	g := google.New(google.NewHTTPClient(nil), jwks.StaticKeys{}, "unused", "")
+	return fixture{svc: New(telegram.NewVerifier(keys, clientID), g, secret.New(), iss, w, "AAAAAAAAAAA"), window: w}
 }
 
 // tok is a Telegram id_token under construction.
@@ -97,10 +101,11 @@ func params(user *ecdsa.PrivateKey, idToken, pop string) json.RawMessage {
 		pop = popFor(user, idToken)
 	}
 	raw, _ := json.Marshal(struct {
-		IDToken string        `json:"id_token"`
-		JWK     *jose.P256JWK `json:"jwk"`
-		Pop     string        `json:"pop"`
-	}{idToken, jwk, pop})
+		Provider string        `json:"provider"`
+		IDToken  string        `json:"id_token"`
+		JWK      *jose.P256JWK `json:"jwk"`
+		Pop      string        `json:"pop"`
+	}{"telegram", idToken, jwk, pop})
 	return raw
 }
 
@@ -149,10 +154,14 @@ func TestRules(t *testing.T) {
 		want   Code
 	}{
 		{"params not an object", json.RawMessage(`[]`), BadRequest},
-		{"missing pop", json.RawMessage(`{"id_token":"a","jwk":{}}`), BadRequest},
-		{"extra member", json.RawMessage(`{"id_token":"a","jwk":{},"pop":"b","x":1}`), BadRequest},
-		{"jwk not an object", json.RawMessage(`{"id_token":"a","jwk":"k","pop":"b"}`), BadRequest},
-		{"id_token not a string", json.RawMessage(`{"id_token":1,"jwk":{},"pop":"b"}`), BadRequest},
+		{"no provider", json.RawMessage(strings.Replace(string(params(u, good, "")), `"provider":"telegram",`, ``, 1)), BadRequest},
+		{"unknown provider", json.RawMessage(strings.Replace(string(params(u, good, "")), `"telegram"`, `"apple"`, 1)), BadRequest},
+		{"provider not a string", json.RawMessage(strings.Replace(string(params(u, good, "")), `"telegram"`, `1`, 1)), BadRequest},
+		{"missing pop", json.RawMessage(`{"provider":"telegram","id_token":"a","jwk":{}}`), BadRequest},
+		{"extra member", json.RawMessage(`{"provider":"telegram","id_token":"a","jwk":{},"pop":"b","x":1}`), BadRequest},
+		{"google member", json.RawMessage(`{"provider":"telegram","id_token":"a","jwk":{},"pop":"b","code":"c"}`), BadRequest},
+		{"jwk not an object", json.RawMessage(`{"provider":"telegram","id_token":"a","jwk":"k","pop":"b"}`), BadRequest},
+		{"id_token not a string", json.RawMessage(`{"provider":"telegram","id_token":1,"jwk":{},"pop":"b"}`), BadRequest},
 
 		{"garbage id_token", params(u, "a.b.c", ""), IDTokenInvalid},
 		{"alg none", params(u, tok{header: `{"alg":"none","kid":"rsa"}`, claims: baseClaims(u), key: "none"}.mint(), ""), IDTokenInvalid},
@@ -236,8 +245,8 @@ func TestGuestIDStableAcrossKeys(t *testing.T) {
 
 type unavailableKeys struct{}
 
-func (unavailableKeys) Key(context.Context, string) (telegram.Key, error) {
-	return telegram.Key{}, telegram.ErrUnavailable
+func (unavailableKeys) Key(context.Context, string) (jwks.Key, error) {
+	return jwks.Key{}, jwks.ErrUnavailable
 }
 
 func TestJWKSUnavailableIsInternal(t *testing.T) {
@@ -246,5 +255,22 @@ func TestJWKSUnavailableIsInternal(t *testing.T) {
 	u := newUser()
 	if _, code := f.svc.Register(context.Background(), params(u, tok{claims: baseClaims(u)}.mint(), "")); code != Internal {
 		t.Error(code)
+	}
+}
+
+// Without a client secret, Google login answers internal and Telegram login
+// is unaffected.
+func TestGoogleWithoutSecretIsInternal(t *testing.T) {
+	f := newFixture(t)
+	u := newUser()
+	jwk, _ := jose.NewP256JWK(&u.PublicKey)
+	raw, _ := json.Marshal(map[string]any{
+		"provider": "google", "code": "c", "redirect_uri": "https://login.example", "jwk": jwk, "pop": popFor(u, "c"),
+	})
+	if _, code := f.svc.Register(context.Background(), raw); code != Internal {
+		t.Errorf("google: %q", code)
+	}
+	if _, code := f.svc.Register(context.Background(), params(u, tok{claims: baseClaims(u)}.mint(), "")); code != OK {
+		t.Errorf("telegram: %q", code)
 	}
 }

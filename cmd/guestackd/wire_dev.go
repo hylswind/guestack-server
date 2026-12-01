@@ -11,9 +11,10 @@ import (
 
 	"github.com/hylswind/guestack-server/internal/attest/devfake"
 	"github.com/hylswind/guestack-server/internal/devkeys"
+	"github.com/hylswind/guestack-server/internal/google/devgoogle"
+	"github.com/hylswind/guestack-server/internal/jwks"
 	"github.com/hylswind/guestack-server/internal/safelog"
 	"github.com/hylswind/guestack-server/internal/secret"
-	"github.com/hylswind/guestack-server/internal/telegram"
 )
 
 type localSigner struct{ priv *ecdsa.PrivateKey }
@@ -24,7 +25,7 @@ func (s localSigner) SignDigest(_ context.Context, d [32]byte) ([]byte, error) {
 }
 
 // buildDeps wires the dev components: devfake attestation, the dev issuer
-// key, and the dev Telegram keys (no network).
+// key, the dev Telegram keys, and the Google stand-in (no network).
 //
 // Unlike the production build, the dev build reads two environment
 // variables, both only here:
@@ -51,11 +52,12 @@ func buildDeps(_ context.Context) (*deps, safelog.Event, bool) {
 		attest:     devfake.New(),
 		signer:     localSigner{iss},
 		issuerPub:  &iss.PublicKey,
-		keys: telegram.StaticKeys{
+		keys: jwks.StaticKeys{
 			devkeys.TelegramRS256Kid: {Alg: "RS256", Pub: &devkeys.TelegramRS256().PublicKey},
 			devkeys.TelegramES256Kid: {Alg: "ES256", Pub: &tgES.PublicKey},
 		},
 		clientID: devkeys.TelegramClientID,
+		google:   devgoogle.New().Client(devkeys.GoogleClientSecret),
 		secret:   s,
 	}, safelog.Event{}, true
 }

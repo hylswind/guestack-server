@@ -1,5 +1,5 @@
 {
-  "description": "pop = compact JWS signed with the user key. Header exactly {alg: ES256, typ: guestack-reg+jwt}; payload exactly {h}, h = b64u(SHA-256(id_token bytes)). Every invalid case yields pop_invalid. ECDSA signatures are randomised: verify valid entries, do not compare bytes.",
+  "description": "pop = compact JWS signed with the user key. Header exactly {alg: ES256, typ: guestack-reg+jwt}; payload exactly {h}, h = b64u(SHA-256(credential bytes)). The credential is the Telegram id_token (id_token, h, valid, invalid) or the Google authorization code (code, code_h, code_valid, code_invalid). Every invalid case yields pop_invalid. ECDSA signatures are randomised: verify valid entries, do not compare bytes.",
   "user_private_d_b64u": "4u3CHjSyAczkuRrs27UWwr53BAbfQPU5io2EE5Vhu5k",
   "user_jwk": {
     "crv": "P-256",
@@ -10,40 +10,40 @@
   "id_token": "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ2ZWN0b3IifQ.c2lnbmF0dXJl",
   "h": "2GCviZJUXcE9e6rElGbKzJrSufJLnp1WMeTwuiLS7b4",
   "valid": [
-    "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9.l3haUujPGVKAfgEE-YzDZCUo1aWg-HruTJIQO1wWozjMA4inNmujXOYGoMbbwZAK7c4yCpE0ugL9nXajiXB3pw"
+    "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9.RH2fGflWIqiINO42Pcz7zn7rK7qWZRUGu3hMV6JFZgsKHbJHPE_hqZP6eubQRumo7q6V1-I0Lx1hWw6pBNg4Lg"
   ],
   "invalid": [
     {
       "reason": "signed by another key",
-      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9.ycadHJnIz1Lr60FHJYRGMpWH5mqnKHwooxXgRMK0yPSG3QGrEZG-lby4Cff0AJgCTvbagqaiNzDU2q3bUgP7vQ"
+      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9.Og3Uy3E5JnN3UVRGhdQljrl2xHTgPdGP1wKOFfHLGGJYb7DO8PEcJ9wye9akqFtnoRt55nUg_0Qa31fpxnJ4CQ"
     },
     {
       "reason": "h of another id_token",
-      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiVkFNeHNCb2l5TnZMQ2w1cjYxV1U4ektaQkdIWWJicmI4Y1RsT0loQU10NCJ9.oC6aPOAX1KgCz0MWXuNZ-me9sKom6HFlHqyFCLcJWB26fPC4ISnCGIjX-frQi0YQXH1mYfbmMASW6ahIHHDEHA"
+      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiVkFNeHNCb2l5TnZMQ2w1cjYxV1U4ektaQkdIWWJicmI4Y1RsT0loQU10NCJ9.pKQfc_L5sUbRaafgs15_oQ9odhCPAgyNznW42o_Fq8Lo9vc4LDwCmwcembONS5I9oHMAgfS4ZHegGo5Rmq5oQw"
     },
     {
       "reason": "typ of an RP proof",
-      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXByb29mK2p3dCJ9.eyJjIjoiQUFBQUFBQUFBQUFBQUFBQUFBQUFBQSIsImF1ZCI6Imh0dHBzOi8vcnAuZXhhbXBsZSJ9.VrB_NAzE8iqPOW4Gn5w_h4DEnbrwRBGvJsUlLSCKSqpBWYey9IlRUzPJFIt2rzl9B25o_xVW7uBjgGsCvIwV9g"
+      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXByb29mK2p3dCJ9.eyJjIjoiQUFBQUFBQUFBQUFBQUFBQUFBQUFBQSIsImF1ZCI6Imh0dHBzOi8vcnAuZXhhbXBsZSJ9.xmgD4d_B7SqLpn51XxDNcUipIaTVNrNWG5l59R1m1SNaj8o-CuQm3_r9K-tKNhje_AU6UG9XwExp5dA5PTcr4Q"
     },
     {
       "reason": "typ of an RP proof with h payload",
-      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXByb29mK2p3dCJ9.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9.LJ8VrpDIIqYs6mGdbOmUM9VKwccByyjK3PIUrS_R0ZL-m9GtZb09sQUZSSTVa_xGIzwV9PNHomszzsO8tzfsWw"
+      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXByb29mK2p3dCJ9.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9.H6MMrwJPnTIcGMjmdydnvZw1yK8krBome_LiwldEuP4T9MxTepcbxGgNcM75ShMEnOMND-Yubwjm2sKiLNDCQg"
     },
     {
       "reason": "typ missing",
-      "pop": "eyJhbGciOiJFUzI1NiJ9.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9.h1oPdgYXgyV0Yk4psWvYu4vIJYNlQG4LfacnsEJvtW3YB-3MuarQ1KKaiUmCDPYrESVkx2uJCPzfOhCQPbw9mQ"
+      "pop": "eyJhbGciOiJFUzI1NiJ9.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9.akIA9uealEv-ck3efXzxs87W0vUqagoL1TayhC0OW_I4XZLMDL7iVFP3m1TAyPO9emtBryYbPgBQWWoY8Pvktg"
     },
     {
       "reason": "extra header member",
-      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QiLCJraWQiOiJ4In0.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9.XOKArflH83DnWjlJ81zJd1vB3bpXpZNf-wLhwbp-iYDd8mb8mUWNWM0Kz-Aeb5ygpIN77v_abtnQ7AeNwT_Rpg"
+      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QiLCJraWQiOiJ4In0.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9.xIPc-UBrEw04PgdvnKJwVaY4lKSjwIbgWSme0paReNelY0HI_iEKHW_zXohvpDQ9TP7dloha0TVkxXdAJZQUaQ"
     },
     {
       "reason": "extra payload member",
-      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCIsImlhdCI6MX0.zsqe0XAeTrd5spssfJ8UGodZoKWndo3qKyFnFqs4uhRNYOj8Wmh_vEV0VCdeZqEFsLOS9YWsfDtwP9R9B9MGcQ"
+      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCIsImlhdCI6MX0.6mpYBLCC0IoITNpXKyOhooP5t4bZ1b-eriKTlULYBrwuonX5gdfF8yOfoNUuhtLARIWzrF0jcQ2FcB44Kcd6Sg"
     },
     {
       "reason": "h padded",
-      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiND0ifQ.DOYsqkxUg1nZkQ3EX12itqkXvDY0XuJwBmfexjYBMn2KBUDYR2UDcHQw717uG5c2dYPRypEkYdEvnbwX2QWLnw"
+      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiND0ifQ.xMjuITZG7XZABWlKQ5-R9qktV18DtovqCdMEV3ZmFjY04HmF4aShIa3Qv-qRFS-1EA4FGxCZCq5r4ZDTBebStg"
     },
     {
       "reason": "alg none",
@@ -55,11 +55,26 @@
     },
     {
       "reason": "signature not raw r||s (DER)",
-      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9.MEYCIQD0vvYZbRfVIZkKl_s8zE1c9dnOwuE3G289_K3TkjZacwIhANKVScJrWemORVyFZi-NhaHEWlwvnHP0o3GxTTaLnLf8"
+      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9.MEUCIQCSXxnW9ZJawt_0actdCLBeyR_00Ar5u7_B8k_NYzJTIAIganJiMBBHrpmgErf9QGj2R7_KhzR-K4I_Xb8P6ZvPIbk"
     },
     {
       "reason": "two parts",
       "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9"
+    }
+  ],
+  "code": "4/0AVGzR1Dvector-google-authorization-code",
+  "code_h": "lSsmjzvncz5bkDBhhJsyOfZxrTuqb4m6fzwDtRF5R88",
+  "code_valid": [
+    "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoibFNzbWp6dm5jejVia0RCaGhKc3lPZlp4clR1cWI0bTZmendEdFJGNVI4OCJ9.8ehfBtfTorKgEnxQ03gvuvRrEXksVQffq61p_zYmPtzwSVzbGJykrtUBW_4i7nG27pEQ8ISc2utkofXq7G_tgg"
+  ],
+  "code_invalid": [
+    {
+      "reason": "h of another code",
+      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiS2Y1UE5kQW9xeWtfNjlaTWF3SmZIUHJ4V3NmSUlCVVlCSURiN0tENlA3VSJ9.Br7OH33akHPZuRORAXT4NG1Z1UNJ-X81TaxroFPFKxF9AEyiZ3jgVn3qjGX9L1qcSDGrVO8-jRoh4pB00oRTIg"
+    },
+    {
+      "reason": "h of an id_token",
+      "pop": "eyJhbGciOiJFUzI1NiIsInR5cCI6Imd1ZXN0YWNrLXJlZytqd3QifQ.eyJoIjoiMkdDdmlaSlVYY0U5ZTZyRWxHYkt6SnJTdWZKTG5wMVdNZVR3dWlMUzdiNCJ9.Nve3oYfIpF8sAp80-XZ2D80oLEWMtP-3fyWwFPzD1e0ogi1xHa5-56pPyyBSnRfKL6qaG9NniWzbprwk3S-k4w"
     }
   ]
 }

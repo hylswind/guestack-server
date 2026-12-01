@@ -1,8 +1,8 @@
 //go:build dev
 
 // Package devclient plays the login page's part against a dev backend: verify the
-// attestation, mint a dev Telegram id_token, build pop, call register over
-// HPKE, and check the identity token. It is the Go reference for the login page
+// attestation, mint a dev Telegram id_token or a dev Google code, build pop,
+// call register over HPKE, and check the identity token. It is the Go reference for the login page
 // and is used by the privacy test and cmd/devclient.
 package devclient
 
@@ -110,21 +110,44 @@ func (c *Client) Call(ctx context.Context, hpkePK, inner []byte) ([]byte, int, e
 	return pt, resp.StatusCode, err
 }
 
-// Register calls register and returns the identity token, or the error code.
-func (c *Client) Register(ctx context.Context, hpkePK []byte, idToken string, user *ecdsa.PrivateKey, pop string) (string, string, error) {
+// RegisterTelegram calls register with a Telegram id_token and returns the
+// identity token, or the error code.
+func (c *Client) RegisterTelegram(ctx context.Context, hpkePK []byte, idToken string, user *ecdsa.PrivateKey, pop string) (string, string, error) {
 	jwk, err := jose.NewP256JWK(&user.PublicKey)
 	if err != nil {
 		return "", "", err
 	}
-	type params struct {
-		IDToken string        `json:"id_token"`
-		JWK     *jose.P256JWK `json:"jwk"`
-		Pop     string        `json:"pop"`
+	return c.Register(ctx, hpkePK, struct {
+		Provider string        `json:"provider"`
+		IDToken  string        `json:"id_token"`
+		JWK      *jose.P256JWK `json:"jwk"`
+		Pop      string        `json:"pop"`
+	}{"telegram", idToken, jwk, pop})
+}
+
+// RegisterGoogle calls register with a Google authorization code and returns
+// the identity token, or the error code.
+func (c *Client) RegisterGoogle(ctx context.Context, hpkePK []byte, code, redirectURI string, user *ecdsa.PrivateKey, pop string) (string, string, error) {
+	jwk, err := jose.NewP256JWK(&user.PublicKey)
+	if err != nil {
+		return "", "", err
 	}
+	return c.Register(ctx, hpkePK, struct {
+		Provider    string        `json:"provider"`
+		Code        string        `json:"code"`
+		RedirectURI string        `json:"redirect_uri"`
+		JWK         *jose.P256JWK `json:"jwk"`
+		Pop         string        `json:"pop"`
+	}{"google", code, redirectURI, jwk, pop})
+}
+
+// Register calls register with params and returns the identity token, or
+// the error code.
+func (c *Client) Register(ctx context.Context, hpkePK []byte, params any) (string, string, error) {
 	inner, err := json.Marshal(struct {
 		Method string `json:"method"`
-		Params params `json:"params"`
-	}{"register", params{idToken, jwk, pop}})
+		Params any    `json:"params"`
+	}{"register", params})
 	if err != nil {
 		return "", "", err
 	}
@@ -174,9 +197,9 @@ func Nonce(user *ecdsa.PrivateKey) string {
 	return binding.Nonce(jwk)
 }
 
-// Pop builds the pop JWS.
-func Pop(user *ecdsa.PrivateKey, idToken string) string {
-	return SignJWS(user, `{"alg":"ES256","typ":"guestack-reg+jwt"}`, `{"h":"`+binding.PopHash(idToken)+`"}`)
+// Pop builds the pop JWS over a Telegram id_token or a Google code.
+func Pop(user *ecdsa.PrivateKey, credential string) string {
+	return SignJWS(user, `{"alg":"ES256","typ":"guestack-reg+jwt"}`, `{"h":"`+binding.PopHash(credential)+`"}`)
 }
 
 // SignJWS signs literal header and payload JSON with an ECDSA P-256 key.

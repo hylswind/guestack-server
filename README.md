@@ -1,22 +1,23 @@
 # Guestack Server
 
-> The attested backend of Guestack. It proves that a visitor controls a Telegram account with a verified phone number, without the website, the operator, or the network learning that number.
+> The attested backend of Guestack. It proves that a visitor controls a Telegram or Google account with a verified phone number, without the website, the operator, or the network learning that number.
 
 Websites receive a pseudonymous **guest ID** instead of a phone number. The same number maps to the same guest ID for one UTC calendar month, so a site can recognise returning guests, rate limit them, and ban them. Every guest ID changes the next month.
 
-This repository contains `guestackd`, the Go service that checks the Telegram login and issues a signed **identity token**, along with its test vectors and the issuer public key that relying parties verify identity tokens with. It is public so that anyone can audit what runs inside the attested instance.
+This repository contains `guestackd`, the Go service that checks the Telegram or Google login and issues a signed **identity token**, along with its test vectors and the issuer public key that relying parties verify identity tokens with. It is public so that anyone can audit what runs inside the attested instance.
 
 > [!WARNING]
-> **Not ready for production.** The dev build works end to end. On a real instance, the machine image boots and serves attestation documents that verify against the AWS root and the build's PCRs. A real Telegram login and signing with the KMS issuer key have not yet been tested there.
+> **Not ready for production.** The dev build works end to end. On a real instance, the machine image boots and serves attestation documents that verify against the AWS root and the build's PCRs. A real Telegram or Google login and signing with the KMS issuer key have not yet been tested there.
 
 ## Features
 
 - **Attested encryption:** the browser checks an AWS NitroTPM attestation document, then encrypts to the key bound in it using HPKE (RFC 9180).
 - **Phone numbers stay in memory:** they never reach logs, metrics, errors, panics, or disk.
-- **No runtime configuration:** the production binary reads no environment variables or configuration files. Its settings are compiled in and measured.
-- **Key-bound login:** a captured Telegram token cannot be reused for another key, because its nonce commits to the user's key and a proof of possession is required.
-- **Monthly epochs:** each release serves exactly one month, and registration is gated on Telegram's signed time rather than the instance clock.
-- **Small dependency surface:** every cryptographic primitive comes from the Go standard library. The production binary links two third-party modules: the parts of the AWS SDK that call KMS and the instance metadata service, and [go-jose](https://github.com/go-jose/go-jose), which parses and verifies Telegram's `id_token` and keys. The dev build adds [fxamacker/cbor](https://github.com/fxamacker/cbor) for attestation documents.
+- **No runtime configuration:** the production binary reads no environment variables or configuration files. Its settings are compiled in and measured. The one exception is Google's client secret, read once at startup from AWS Systems Manager; a wrong value can only make Google login fail.
+- **Two login providers, one guest ID:** a user logs in with Telegram or with Google. The same phone number gives the same guest ID either way, and the identity token does not say which was used.
+- **Key-bound login:** a captured Telegram token cannot be reused for another key, because its nonce commits to the user's key and a proof of possession is required. Google login cannot carry a nonce; it is bound through its single-use authorization code instead.
+- **Monthly epochs:** each release serves exactly one month, and registration is gated on the login provider's signed time rather than the instance clock.
+- **Small dependency surface:** every cryptographic primitive comes from the Go standard library. The production binary links two third-party modules: the parts of the AWS SDK that call KMS, Systems Manager and the instance metadata service, and [go-jose](https://github.com/go-jose/go-jose), which parses and verifies Telegram's and Google's `id_token`s and keys. The dev build adds [fxamacker/cbor](https://github.com/fxamacker/cbor) for attestation documents.
 
 ## How it works
 
@@ -38,6 +39,8 @@ sequenceDiagram
     K-->>G: Signature
     G-->>B: Encrypted response (identity token)
 ```
+
+Google login follows the same steps without a nonce: the browser sends Google's authorization code instead of an `id_token`. `guestackd` exchanges the code, reads the account's primary verified phone number, and revokes the grant before it answers.
 
 The browser later uses the identity token and the user's key to prove its guest ID to a website. The backend takes no part in that step and never learns which sites a user visits.
 
@@ -79,7 +82,7 @@ attestation verified; hpke_pk BKw57RYn...
 }
 ```
 
-`sub` is the guest ID, and `exp` is the end of the current month.
+`sub` is the guest ID, and `exp` is the end of the current month. Add `-provider google` to log in through the dev build's stand-in for Google; the same number gives the same `sub`.
 
 ## HTTP API
 
@@ -111,6 +114,7 @@ The two builds differ only by the `dev` build tag. There is no runtime switch.
 | Attestation | NitroTPM, through `nitro-tpm-attest` | Real format, throwaway root |
 | Issuer key | AWS KMS | Local key |
 | Telegram keys | Fetched from Telegram's JWKS | Static dev keys |
+| Google login | Google's endpoints, with the client secret from AWS Systems Manager | In-process stand-in for Google's endpoints |
 | Environment variables | None | `GUESTACK_LISTEN_ADDR`, `GUESTACK_DEV_SECRET` |
 
 > [!CAUTION]
@@ -125,18 +129,22 @@ cmd/
 internal/
 ├── api/                HTTP handlers and RPC dispatch
 ├── attest/             Attestation cache, NitroTPM and dev providers
+├── awsconfig/          AWS region and instance-role credentials from IMDS
 ├── binding/            Nonce and proof-of-possession checks
 ├── channel/            HPKE request and response protection
 ├── devclient/          Go reference client (dev build)
 ├── devkeys/            Throwaway dev keys (dev build)
 ├── epoch/              Compiled-in month and its time window
+├── google/             Google code exchange, phone lookup, revocation; dev stand-in
 ├── issuer/             Identity token assembly and KMS signer
 ├── jose/               JWS, JWK, and base64url helpers
+├── jwks/               id_token verification against a provider's JWKS, and its fetching
 ├── phone/              Phone normalisation and policy
 ├── registration/       The ordered registration rules
 ├── safelog/            The only logging API
 ├── secret/             In-memory secret and guest ID derivation
-├── telegram/           id_token verification and JWKS fetching
+├── ssmsecret/          Reads the Google client secret at startup
+├── telegram/           Telegram id_token claims
 └── vectors/            Test vector loader
 image/                  KIWI NG description of the attested machine image
 vectors/                Test vectors
@@ -154,7 +162,8 @@ The table shows where each property is enforced. To tie a running backend to a c
 | Property | Enforced by |
 |----------|-------------|
 | Secrets and phone numbers never leave memory | `TestPrivacy`, [`internal/safelog`](internal/safelog) |
-| Every registration rule holds, in order | `TestRules` |
+| Every registration rule holds, in order | `TestRules`, `TestGoogleRules` |
+| Every Google grant is revoked | `TestGoogleRules`, `TestPrivacy` |
 | Production reads no environment variables | `TestProductionReadsNoEnvironment` |
 | Production contains no dev code or keys | `TestProductionBinaryHasNoDevSymbols` |
 | Production fails closed on bad startup state | `TestProductionStartupFailsClosed` |
@@ -167,6 +176,7 @@ The table shows where each property is enforced. To tie a running backend to a c
 > - The operator controls the signing key and is trusted not to forge identity tokens. The operator is **not** trusted with phone numbers.
 > - A guest ID is the same across all websites for the month, so two sites can match a guest.
 > - The guest ID secret is never persisted, so a restart changes every guest ID for the rest of the month.
+> - Google login has no nonce. Whoever obtains a Google authorization code before the login page sends it can register it with their own key. The code is single-use, short-lived, and useless without the client secret.
 
 ### Verifying an image
 
