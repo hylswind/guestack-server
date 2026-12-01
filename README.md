@@ -16,7 +16,7 @@ This repository contains `guestackd`, the Go service that checks the Telegram lo
 - **No runtime configuration:** the production binary reads no environment variables or configuration files. Its settings are compiled in and measured.
 - **Key-bound login:** a captured Telegram token cannot be reused for another key, because its nonce commits to the user's key and a proof of possession is required.
 - **Monthly epochs:** each release serves exactly one month, and registration is gated on Telegram's signed time rather than the instance clock.
-- **Small dependency surface:** all cryptography comes from the Go standard library. Each third-party module is justified in [`DEPENDENCIES.md`](DEPENDENCIES.md).
+- **Small dependency surface:** all cryptography comes from the Go standard library. The only third-party modules linked into the production binary are the parts of the AWS SDK that call KMS and the instance metadata service.
 
 ## How it works
 

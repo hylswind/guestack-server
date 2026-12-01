@@ -7,7 +7,12 @@
 // ID appears in the source. The region and the instance-role
 // credentials come from the instance metadata service. The SDK is built
 // explicitly rather than with config.LoadDefaultConfig, which would read
-// environment variables and ~/.aws files.
+// environment variables and ~/.aws files and link every credential source the
+// SDK supports; only ec2rolecreds is linked.
+//
+// The AWS SDK is used, rather than hand-written SigV4 signing and IMDSv2
+// requests, because that would be more code to audit, not less. Its modules
+// are the only third-party code in the production binary.
 package kmssigner
 
 import (

@@ -1,6 +1,7 @@
 // Package nitrotpm requests attestation documents from the instance's
 // NitroTPM through nitro-tpm-attest, the AWS tool shipped in the measured
-// image. The channel key goes in as user_data.
+// image. The channel key goes in as user_data. Using AWS's tool avoids a
+// third-party TPM library and a hand-written TPM protocol.
 package nitrotpm
 
 import (
