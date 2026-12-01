@@ -150,8 +150,15 @@ func (k *P256JWK) PublicKey() *ecdsa.PublicKey { return k.pub }
 // Canonical returns the RFC 7638 canonical JSON: required members only,
 // lexicographic order, no whitespace. It is also the form Guestack uses
 // whenever it serialises a JWK, apart from member order in cnf (see MarshalJSON).
+// encoding/json writes struct fields in declaration order.
 func (k *P256JWK) Canonical() []byte {
-	return []byte(`{"crv":"P-256","kty":"EC","x":"` + k.x + `","y":"` + k.y + `"}`)
+	b, _ := json.Marshal(struct {
+		Crv string `json:"crv"`
+		Kty string `json:"kty"`
+		X   string `json:"x"`
+		Y   string `json:"y"`
+	}{"P-256", "EC", k.x, k.y})
+	return b
 }
 
 // Thumbprint returns the RFC 7638 SHA-256 thumbprint (32 raw bytes).
@@ -160,7 +167,12 @@ func (k *P256JWK) Thumbprint() [32]byte { return sha256.Sum256(k.Canonical()) }
 // MarshalJSON writes {"kty","crv","x","y"} in that order, the order used in
 // the identity token's cnf claim.
 func (k *P256JWK) MarshalJSON() ([]byte, error) {
-	return []byte(`{"kty":"EC","crv":"P-256","x":"` + k.x + `","y":"` + k.y + `"}`), nil
+	return json.Marshal(struct {
+		Kty string `json:"kty"`
+		Crv string `json:"crv"`
+		X   string `json:"x"`
+		Y   string `json:"y"`
+	}{"EC", "P-256", k.x, k.y})
 }
 
 // VerifyES256 verifies a raw 64-byte r‖s ES256 signature over signingInput.
@@ -211,10 +223,4 @@ func DERToRaw(der []byte) ([]byte, error) {
 		v.FillBytes(out[i*32 : (i+1)*32])
 	}
 	return out, nil
-}
-
-// MarshalString JSON-encodes a string for hand-assembled JSON.
-func MarshalString(s string) string {
-	b, _ := json.Marshal(s) // cannot fail for a string
-	return string(b)
 }

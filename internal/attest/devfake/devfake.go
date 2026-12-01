@@ -61,47 +61,31 @@ func (p *Provider) Document(_ context.Context, userData []byte) ([]byte, error) 
 
 	// Encoded as a real instance encodes it: an indefinite-length payload
 	// map with the keys in this order, in an untagged COSE_Sign1.
-	var pl cbor
-	pl.mapStart()
-	pl.text("module_id")
-	pl.text(devkeys.Marker)
-	pl.text("digest")
-	pl.text("SHA384")
-	pl.text("timestamp")
-	pl.uint(uint64(now.UnixMilli()))
-	pl.text("nitrotpm_pcrs")
-	pl.mapHead(len(p.pcrs))
-	for i := range len(p.pcrs) {
-		pl.uint(uint64(i))
-		pl.bytes(p.pcrs[i])
+	pl, err := indefiniteMap(
+		"module_id", devkeys.Marker,
+		"digest", "SHA384",
+		"timestamp", uint64(now.UnixMilli()),
+		"nitrotpm_pcrs", p.pcrs,
+		"certificate", leafDER,
+		"cabundle", [][]byte{p.root.Raw, p.inter.Raw}, // root first
+		"public_key", nil,
+		"user_data", userData,
+		"nonce", nil,
+	)
+	if err != nil {
+		return nil, attest.ErrUnavailable
 	}
-	pl.text("certificate")
-	pl.bytes(leafDER)
-	pl.text("cabundle")
-	pl.array(2)
-	pl.bytes(p.root.Raw) // root first
-	pl.bytes(p.inter.Raw)
-	pl.text("public_key")
-	pl.null()
-	pl.text("user_data")
-	pl.bytes(userData)
-	pl.text("nonce")
-	pl.null()
-	pl.end()
-
-	var prot cbor
-	prot.mapHead(1)
-	prot.uint(1)
-	prot.int(-35) // ES384
+	prot, err := encMode.Marshal(map[int]int{1: -35}) // ES384
+	if err != nil {
+		return nil, attest.ErrUnavailable
+	}
 
 	// Sig_structure = ["Signature1", protected, external_aad, payload]
-	var sigStruct cbor
-	sigStruct.array(4)
-	sigStruct.text("Signature1")
-	sigStruct.bytes(prot.b)
-	sigStruct.bytes(nil)
-	sigStruct.bytes(pl.b)
-	digest := sha512.Sum384(sigStruct.b)
+	toBeSigned, err := encMode.Marshal([]any{"Signature1", prot, []byte{}, pl})
+	if err != nil {
+		return nil, attest.ErrUnavailable
+	}
+	digest := sha512.Sum384(toBeSigned)
 	r, s, err := ecdsa.Sign(rand.Reader, leafKey, digest[:])
 	if err != nil {
 		return nil, attest.ErrUnavailable
@@ -110,11 +94,9 @@ func (p *Provider) Document(_ context.Context, userData []byte) ([]byte, error) 
 	r.FillBytes(sig[:48])
 	s.FillBytes(sig[48:])
 
-	var doc cbor
-	doc.array(4)
-	doc.bytes(prot.b)
-	doc.mapHead(0)
-	doc.bytes(pl.b)
-	doc.bytes(sig)
-	return doc.b, nil
+	doc, err := encMode.Marshal([]any{prot, map[int]any{}, pl, sig})
+	if err != nil {
+		return nil, attest.ErrUnavailable
+	}
+	return doc, nil
 }

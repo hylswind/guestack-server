@@ -116,10 +116,19 @@ func (c *Client) Register(ctx context.Context, hpkePK []byte, idToken string, us
 	if err != nil {
 		return "", "", err
 	}
-	j, _ := jwk.MarshalJSON()
-	inner := `{"method":"register","params":{"id_token":` + jose.MarshalString(idToken) +
-		`,"jwk":` + string(j) + `,"pop":` + jose.MarshalString(pop) + `}}`
-	pt, status, err := c.Call(ctx, hpkePK, []byte(inner))
+	type params struct {
+		IDToken string        `json:"id_token"`
+		JWK     *jose.P256JWK `json:"jwk"`
+		Pop     string        `json:"pop"`
+	}
+	inner, err := json.Marshal(struct {
+		Method string `json:"method"`
+		Params params `json:"params"`
+	}{"register", params{idToken, jwk, pop}})
+	if err != nil {
+		return "", "", err
+	}
+	pt, status, err := c.Call(ctx, hpkePK, inner)
 	if err != nil {
 		return "", "", err
 	}

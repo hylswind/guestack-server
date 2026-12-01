@@ -5,8 +5,8 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
-	"strconv"
 
 	"github.com/hylswind/guestack-server/internal/jose"
 )
@@ -42,18 +42,30 @@ func KeyID(k *jose.P256JWK) string {
 }
 
 // HeaderJSON is the identity token header, members in this fixed order.
+// encoding/json writes struct fields in declaration order.
 func HeaderJSON(kid string) string {
-	return `{"alg":"ES256","typ":"` + TokenType + `","kid":` + jose.MarshalString(kid) + `}`
+	b, _ := json.Marshal(struct {
+		Alg string `json:"alg"`
+		Typ string `json:"typ"`
+		Kid string `json:"kid"`
+	}{"ES256", TokenType, kid})
+	return string(b)
 }
 
 // PayloadJSON is the identity token payload: exactly iss, sub, exp, boot,
 // cnf, in that order.
 func PayloadJSON(c Claims) string {
-	jwk, _ := c.Cnf.MarshalJSON()
-	return `{"iss":"` + Iss + `","sub":` + jose.MarshalString(c.Sub) +
-		`,"exp":` + strconv.FormatInt(c.Exp, 10) +
-		`,"boot":` + jose.MarshalString(c.Boot) +
-		`,"cnf":{"jwk":` + string(jwk) + `}}`
+	type cnf struct {
+		JWK *jose.P256JWK `json:"jwk"`
+	}
+	b, _ := json.Marshal(struct {
+		Iss  string `json:"iss"`
+		Sub  string `json:"sub"`
+		Exp  int64  `json:"exp"`
+		Boot string `json:"boot"`
+		Cnf  cnf    `json:"cnf"`
+	}{Iss, c.Sub, c.Exp, c.Boot, cnf{c.Cnf}})
+	return string(b)
 }
 
 // SigningInput is b64u(header) "." b64u(payload).

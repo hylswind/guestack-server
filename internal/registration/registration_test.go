@@ -93,11 +93,15 @@ func (t tok) mint() string {
 
 func params(user *ecdsa.PrivateKey, idToken, pop string) json.RawMessage {
 	jwk, _ := jose.NewP256JWK(&user.PublicKey)
-	j, _ := jwk.MarshalJSON()
 	if pop == "" {
 		pop = popFor(user, idToken)
 	}
-	return json.RawMessage(`{"id_token":` + jose.MarshalString(idToken) + `,"jwk":` + string(j) + `,"pop":` + jose.MarshalString(pop) + `}`)
+	raw, _ := json.Marshal(struct {
+		IDToken string        `json:"id_token"`
+		JWK     *jose.P256JWK `json:"jwk"`
+		Pop     string        `json:"pop"`
+	}{idToken, jwk, pop})
+	return raw
 }
 
 func popFor(user *ecdsa.PrivateKey, idToken string) string {
@@ -157,6 +161,7 @@ func TestRules(t *testing.T) {
 		{"RS256 header, EC key", params(u, tok{header: `{"alg":"RS256","kid":"ec"}`, claims: baseClaims(u), key: "ec"}.mint(), ""), IDTokenInvalid},
 		{"unknown kid", params(u, tok{header: `{"alg":"RS256","kid":"zzz"}`, claims: baseClaims(u)}.mint(), ""), IDTokenInvalid},
 		{"crit header", params(u, tok{header: `{"alg":"RS256","kid":"rsa","crit":["x"]}`, claims: baseClaims(u)}.mint(), ""), IDTokenInvalid},
+		{"crit b64", params(u, tok{header: `{"alg":"RS256","kid":"rsa","b64":true,"crit":["b64"]}`, claims: baseClaims(u)}.mint(), ""), IDTokenInvalid},
 		{"tampered signature", params(u, good[:len(good)-4]+"AAAA", ""), IDTokenInvalid},
 		{"wrong aud", params(u, tok{claims: mod(func(c map[string]any) { c["aud"] = "4243" })}.mint(), ""), IDTokenInvalid},
 		{"numeric aud", params(u, tok{claims: mod(func(c map[string]any) { c["aud"] = 4242 })}.mint(), ""), IDTokenInvalid},

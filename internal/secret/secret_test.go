@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"regexp"
 	"testing"
+	"uuid"
 
 	"github.com/hylswind/guestack-server/internal/vectors"
 )
@@ -57,7 +58,7 @@ func TestVectors(t *testing.T) {
 				mac := hmac.New(sha256.New, s)
 				mac.Write([]byte(guestIDLabel + p))
 				sum := mac.Sum(nil)
-				var b [16]byte
+				var b uuid.UUID
 				copy(b[:], sum)
 				first := hex.EncodeToString(b[:])
 				setUUIDv8Bits(&b)

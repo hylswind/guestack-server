@@ -11,8 +11,7 @@
 // SDK supports; only ec2rolecreds is linked.
 //
 // The AWS SDK is used, rather than hand-written SigV4 signing and IMDSv2
-// requests, because that would be more code to audit, not less. Its modules
-// are the only third-party code in the production binary.
+// requests, because that would be more code to audit, not less.
 package kmssigner
 
 import (

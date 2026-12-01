@@ -2,47 +2,39 @@
 
 package devfake
 
-import "encoding/binary"
+import (
+	"bytes"
 
-// A minimal deterministic CBOR encoder (RFC 8949) for the shapes of an
-// attestation document. Dev only: production never builds CBOR.
+	"github.com/fxamacker/cbor/v2"
+)
 
-type cbor struct{ b []byte }
-
-func (e *cbor) head(major byte, n uint64) {
-	switch {
-	case n < 24:
-		e.b = append(e.b, major<<5|byte(n))
-	case n <= 0xff:
-		e.b = append(e.b, major<<5|24, byte(n))
-	case n <= 0xffff:
-		e.b = append(e.b, major<<5|25)
-		e.b = binary.BigEndian.AppendUint16(e.b, uint16(n))
-	case n <= 0xffffffff:
-		e.b = append(e.b, major<<5|26)
-		e.b = binary.BigEndian.AppendUint32(e.b, uint32(n))
-	default:
-		e.b = append(e.b, major<<5|27)
-		e.b = binary.BigEndian.AppendUint64(e.b, n)
+// CBOR comes from fxamacker/cbor, a maintained RFC 8949 library, rather than
+// a hand-written encoder. It is linked into the dev build only: production
+// never builds CBOR. Map keys are sorted in core deterministic order, so the
+// PCR map always comes out the same way.
+var encMode = func() cbor.EncMode {
+	em, err := cbor.EncOptions{Sort: cbor.SortCoreDeterministic}.EncMode()
+	if err != nil {
+		panic(err)
 	}
-}
+	return em
+}()
 
-func (e *cbor) uint(n uint64) { e.head(0, n) }
-
-func (e *cbor) int(n int64) {
-	if n >= 0 {
-		e.head(0, uint64(n))
-		return
+// indefiniteMap encodes key, value, key, value… as an indefinite-length map,
+// keeping the given order, as a real instance encodes the payload.
+func indefiniteMap(pairs ...any) ([]byte, error) {
+	var buf bytes.Buffer
+	enc := encMode.NewEncoder(&buf)
+	if err := enc.StartIndefiniteMap(); err != nil {
+		return nil, err
 	}
-	e.head(1, uint64(-1-n))
+	for _, v := range pairs {
+		if err := enc.Encode(v); err != nil {
+			return nil, err
+		}
+	}
+	if err := enc.EndIndefinite(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
-
-func (e *cbor) bytes(b []byte) { e.head(2, uint64(len(b))); e.b = append(e.b, b...) }
-func (e *cbor) text(s string)  { e.head(3, uint64(len(s))); e.b = append(e.b, s...) }
-func (e *cbor) array(n int)    { e.head(4, uint64(n)) }
-func (e *cbor) mapHead(n int)  { e.head(5, uint64(n)) }
-func (e *cbor) null()          { e.b = append(e.b, 0xf6) }
-
-// mapStart begins an indefinite-length map, which end closes.
-func (e *cbor) mapStart() { e.b = append(e.b, 0xbf) }
-func (e *cbor) end()      { e.b = append(e.b, 0xff) }

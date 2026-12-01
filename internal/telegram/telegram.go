@@ -3,6 +3,11 @@
 //
 // The issuer, the JWKS URL and the client ID are compile-time constants
 // and part of the measured image: nothing at run time can change them.
+//
+// JWS parsing, signature verification and JWK parsing use go-jose, a
+// maintained JOSE library with no dependencies outside the standard library,
+// rather than a hand-written implementation of RFC 7515, 7517 and 7518. Which
+// algorithms and keys are accepted, and every claim check, stay here.
 package telegram
 
 import (
@@ -11,12 +16,12 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rsa"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"math/big"
 	"strconv"
 	"time"
+
+	gojose "github.com/go-jose/go-jose/v4"
 
 	"github.com/hylswind/guestack-server/internal/jose"
 )
@@ -74,43 +79,31 @@ func NewVerifier(keys KeySet, clientID int64) *Verifier {
 // Verify checks signature, alg, iss, aud and exp, and extracts the claims.
 // Returns ErrInvalid, ErrUnknownKey, or ErrUnavailable.
 func (v *Verifier) Verify(ctx context.Context, token string) (*Claims, error) {
-	c, err := jose.ParseCompact(token)
-	if err != nil {
+	if len(token) > jose.MaxCompactLen {
 		return nil, ErrInvalid
 	}
-	var hdr struct {
-		Alg  string          `json:"alg"`
-		Kid  string          `json:"kid"`
-		Crit json.RawMessage `json:"crit"`
-	}
-	if json.Unmarshal(c.Header, &hdr) != nil || hdr.Crit != nil || (hdr.Alg != "RS256" && hdr.Alg != "ES256") {
+	jws, err := gojose.ParseSignedCompact(token, []gojose.SignatureAlgorithm{gojose.RS256, gojose.ES256})
+	if err != nil || len(jws.Signatures) != 1 {
 		return nil, ErrInvalid
 	}
-	alg, kid := hdr.Alg, hdr.Kid
-	key, err := v.keys.Key(ctx, kid)
+	// No critical header extension is supported. go-jose would accept "b64"
+	// (RFC 7797), which changes what the signature covers.
+	hdr := jws.Signatures[0].Header
+	if _, ok := hdr.ExtraHeaders["crit"]; ok {
+		return nil, ErrInvalid
+	}
+	key, err := v.keys.Key(ctx, hdr.KeyID)
 	if err != nil {
 		return nil, err
 	}
-	if key.Alg != alg || !verifySig(key, c.SigningInput, c.Signature) {
+	if key.Alg != hdr.Algorithm {
 		return nil, ErrInvalid
 	}
-	return v.claims(c.Payload)
-}
-
-func verifySig(k Key, input string, sig []byte) bool {
-	switch k.Alg {
-	case "RS256":
-		pub, ok := k.Pub.(*rsa.PublicKey)
-		if !ok {
-			return false
-		}
-		d := sha256.Sum256([]byte(input))
-		return rsa.VerifyPKCS1v15(pub, crypto.SHA256, d[:], sig) == nil
-	case "ES256":
-		pub, ok := k.Pub.(*ecdsa.PublicKey)
-		return ok && jose.VerifyES256(pub, input, sig) == nil
+	payload, err := jws.Verify(key.Pub)
+	if err != nil {
+		return nil, ErrInvalid
 	}
-	return false
+	return v.claims(payload)
 }
 
 func (v *Verifier) claims(payload []byte) (*Claims, error) {
@@ -156,6 +149,8 @@ func ParseJWKS(data []byte) (map[string]Key, error) {
 	if json.Unmarshal(data, &doc) != nil || doc.Keys == nil {
 		return nil, ErrUnavailable
 	}
+	// Entries are parsed one by one: go-jose rejects a key on a curve it does
+	// not support, such as secp256k1, and that must not discard the others.
 	out := make(map[string]Key)
 	for _, e := range doc.Keys {
 		if kid, k, ok := parseJWK(e); ok {
@@ -166,49 +161,21 @@ func ParseJWKS(data []byte) (map[string]Key, error) {
 }
 
 func parseJWK(raw json.RawMessage) (string, Key, bool) {
-	var k struct {
-		Kid string `json:"kid"`
-		Kty string `json:"kty"`
-		Alg string `json:"alg"`
-		Use string `json:"use"`
-		Crv string `json:"crv"`
-		X   string `json:"x"`
-		Y   string `json:"y"`
-		N   string `json:"n"`
-		E   string `json:"e"`
-	}
-	if json.Unmarshal(raw, &k) != nil || k.Kid == "" || (k.Use != "" && k.Use != "sig") {
+	var k gojose.JSONWebKey
+	if k.UnmarshalJSON(raw) != nil || k.KeyID == "" || !k.IsPublic() || (k.Use != "" && k.Use != "sig") {
 		return "", Key{}, false
 	}
-	switch k.Kty {
-	case "RSA":
-		if k.Alg != "" && k.Alg != "RS256" {
+	switch pub := k.Key.(type) {
+	case *rsa.PublicKey:
+		if (k.Algorithm != "" && k.Algorithm != "RS256") || pub.N.BitLen() < 2048 {
 			return "", Key{}, false
 		}
-		nb, err1 := jose.DecodeB64(k.N)
-		eb, err2 := jose.DecodeB64(k.E)
-		if err1 != nil || err2 != nil || len(eb) == 0 || len(eb) > 4 {
+		return k.KeyID, Key{Alg: "RS256", Pub: pub}, true
+	case *ecdsa.PublicKey:
+		if (k.Algorithm != "" && k.Algorithm != "ES256") || pub.Curve != elliptic.P256() {
 			return "", Key{}, false
 		}
-		pub := &rsa.PublicKey{N: new(big.Int).SetBytes(nb), E: int(new(big.Int).SetBytes(eb).Int64())}
-		if pub.N.BitLen() < 2048 {
-			return "", Key{}, false
-		}
-		return k.Kid, Key{Alg: "RS256", Pub: pub}, true
-	case "EC":
-		if (k.Alg != "" && k.Alg != "ES256") || k.Crv != "P-256" {
-			return "", Key{}, false
-		}
-		xb, err1 := jose.DecodeB64(k.X)
-		yb, err2 := jose.DecodeB64(k.Y)
-		if err1 != nil || err2 != nil || len(xb) != 32 || len(yb) != 32 {
-			return "", Key{}, false
-		}
-		pub, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), append(append([]byte{4}, xb...), yb...))
-		if err != nil {
-			return "", Key{}, false
-		}
-		return k.Kid, Key{Alg: "ES256", Pub: pub}, true
+		return k.KeyID, Key{Alg: "ES256", Pub: pub}, true
 	}
 	return "", Key{}, false
 }

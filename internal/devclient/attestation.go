@@ -13,6 +13,8 @@ import (
 	"errors"
 	"math/big"
 	"time"
+
+	"github.com/fxamacker/cbor/v2"
 )
 
 // ErrAttestation is returned for any verification failure.
@@ -25,7 +27,8 @@ type Pins struct {
 }
 
 // VerifyAttestation verifies a document in the login page's order (chain,
-// COSE signature, PCRs, user_data) and returns nil only if hpkePK is the key the document binds.
+// COSE signature, PCRs, user_data) and returns nil only if hpkePK is the
+// key the document binds.
 func VerifyAttestation(doc, hpkePK []byte, pins Pins, now time.Time) error {
 	v, err := Decode(doc)
 	if err != nil {
@@ -33,7 +36,7 @@ func VerifyAttestation(doc, hpkePK []byte, pins Pins, now time.Time) error {
 	}
 	// Documents are untagged. Tag 18, which the AWS documentation describes,
 	// is also accepted.
-	if tag, ok := v.(Tag); ok {
+	if tag, ok := v.(cbor.Tag); ok {
 		if tag.Number != 18 {
 			return ErrAttestation
 		}
@@ -116,7 +119,11 @@ func VerifyAttestation(doc, hpkePK []byte, pins Pins, now time.Time) error {
 	if !ok || leafKey.Curve != elliptic.P384() {
 		return ErrAttestation
 	}
-	digest := sha512.Sum384(sigStructure(prot, payload))
+	toBeSigned, err := sigStructure(prot, payload)
+	if err != nil {
+		return ErrAttestation
+	}
+	digest := sha512.Sum384(toBeSigned)
 	r := new(big.Int).SetBytes(sig[:48])
 	s := new(big.Int).SetBytes(sig[48:])
 	if !ecdsa.Verify(leafKey, digest[:], r, s) {
@@ -136,31 +143,4 @@ func VerifyAttestation(doc, hpkePK []byte, pins Pins, now time.Time) error {
 		return ErrAttestation
 	}
 	return nil
-}
-
-// sigStructure encodes the COSE Sig_structure
-// ["Signature1", protected, empty bstr, payload].
-func sigStructure(prot, payload []byte) []byte {
-	var b []byte
-	b = append(b, 0x84)
-	b = appendHead(b, 3, uint64(len("Signature1")))
-	b = append(b, "Signature1"...)
-	b = appendHead(b, 2, uint64(len(prot)))
-	b = append(b, prot...)
-	b = append(b, 0x40)
-	b = appendHead(b, 2, uint64(len(payload)))
-	return append(b, payload...)
-}
-
-func appendHead(b []byte, major byte, n uint64) []byte {
-	switch {
-	case n < 24:
-		return append(b, major<<5|byte(n))
-	case n <= 0xff:
-		return append(b, major<<5|24, byte(n))
-	case n <= 0xffff:
-		return append(b, major<<5|25, byte(n>>8), byte(n))
-	default:
-		return append(b, major<<5|26, byte(n>>24), byte(n>>16), byte(n>>8), byte(n))
-	}
 }
