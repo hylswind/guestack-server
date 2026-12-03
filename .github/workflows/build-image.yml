@@ -6,7 +6,7 @@ on:
 # The month this image serves. It is compiled into guestackd, so it is part of
 # the measurements. Each month's build is a commit that changes this line.
 env:
-  EPOCH_ID: "2026-11"
+  EPOCH_ID: "2026-12"
 
 permissions: {}
 
